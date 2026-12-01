@@ -1,0 +1,17 @@
+{
+  "description": "lens guards: block whole-tree staging, commits on main, force pushes and edits in another agent's worktree.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "lens",
+  "description": "Tools for running several Claude Code agents on one repo safely.",
+  "owner": {
+    "name": "Abdulrahman Mohamed",
+    "url": "https://github.com/Abdullrhhmann"
+  },
+  "plugins": [
+    {
+      "name": "lens",
+      "source": "./",
+      "description": "Worktree dashboard and git guards for running several Claude Code agents on one repo.",
+      "category": "productivity"
+    }
+  ]
+}

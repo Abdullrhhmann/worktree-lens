@@ -1,0 +1,8 @@
+{
+  "name": "lens",
+  "version": "0.1.0",
+  "description": "Run several Claude Code agents on one repo safely: a worktree dashboard and git guards that keep each agent in its own lane.",
+  "author": { "name": "Abdulrahman Mohamed", "url": "https://github.com/Abdullrhhmann" },
+  "license": "MIT",
+  "keywords": ["worktree", "git", "multi-agent", "parallel", "guardrails", "hooks"]
+}
