@@ -2,6 +2,8 @@
 
 **Run several Claude Code agents on one repo without them stepping on each other.**
 
+![lens: the worktree dashboard, then the guards stopping `git add .` and an edit in another agent's worktree](assets/demo.gif)
+
 Parallel agents in git worktrees are fast, until one agent runs `git add .` and commits another agent's
 half-finished files, or a session that sits on `main` commits straight to it, or an agent "fixes" a file in
 a sibling worktree. `lens` is a Claude Code plugin that adds two things:
