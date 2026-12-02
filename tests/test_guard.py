@@ -75,6 +75,10 @@ class MultiWorktree(unittest.TestCase):
             "git push -f origin feat/one",
             "git push origin +feat/one",
             "git push -uf origin feat/one",
+            "git add -A 2>&1",
+            "git add -u >/dev/null",
+            "git add -A 2>&1 | tail -1",
+            "git add . &>/dev/null",
         ]
         for c in cases:
             with self.subTest(c):
@@ -99,6 +103,10 @@ class MultiWorktree(unittest.TestCase):
             "cat > notes.md <<'EOF'\ngit add .\ngit commit -a\nEOF",
             "git commit -m 'unbalanced",   # unparseable: fail open
             "ls -la",
+            "git add a.txt 2>&1",
+            "git commit -m \"$(cat <<'EOF'\nFix \"ls -la\" parsing\n\nExplain \"git commit -a\"\nEOF\n)\"",
+            "git commit -m `cat msg.txt`",
+            "git log --format='%h' | head -1",
         ]
         for c in cases:
             with self.subTest(c):
@@ -109,6 +117,8 @@ class MultiWorktree(unittest.TestCase):
         self.assertIn("on `main`", self.bash(f"cd {self.repo} && git commit -m x"))
         self.assertIn("on `main`", self.bash(f"git -C {self.repo} commit -m x"))
         self.assertIsNone(self.bash("git commit -m x", cwd=self.one))
+        heredoc = "git commit -m \"$(cat <<'EOF'\nFix \"ls -la\"\nEOF\n)\""
+        self.assertIn("on `main`", self.bash(heredoc, cwd=self.repo))
 
     def test_strict_off_per_repo(self):
         sh(self.repo, "git", "config", "lens.strict", "false")
@@ -127,6 +137,8 @@ class MultiWorktree(unittest.TestCase):
             with self.subTest(tool):
                 self.assertIn("another worktree", run_guard(tool, {"file_path": os.path.join(self.two, "a.txt")}, self.one))
                 self.assertIn("another worktree", run_guard(tool, {"file_path": os.path.join(self.repo, "a.txt")}, self.one))
+                # a session in the main checkout coordinates the others: not confined
+                self.assertIsNone(run_guard(tool, {"file_path": os.path.join(self.one, "a.txt")}, self.repo))
                 self.assertIsNone(run_guard(tool, {"file_path": os.path.join(self.one, "a.txt")}, self.one))
                 self.assertIsNone(run_guard(tool, {"file_path": self.outside}, self.one))
                 self.assertIsNone(run_guard(tool, {"file_path": "/tmp/scratch.txt"}, self.one))

@@ -78,6 +78,43 @@ def strict(cwd):
 
 # ---------- Bash ----------
 
+def strip_substitutions(command):
+    """Replace $(...) and `...` with a placeholder: their content is data for the outer command
+    (Claude writes commit messages as "$(cat <<'EOF' ... EOF)"), and shlex can't nest quotes."""
+    out, i, n = [], 0, len(command)
+    while i < n:
+        if command.startswith("$(", i):
+            depth, j = 1, i + 2
+            while j < n and depth:
+                depth += {"(": 1, ")": -1}.get(command[j], 0)
+                j += 1
+            out.append("SUBST")
+            i = j
+        elif command[i] == "`":
+            j = command.find("`", i + 1)
+            out.append("SUBST")
+            i = n if j < 0 else j + 1
+        else:
+            out.append(command[i])
+            i += 1
+    return "".join(out)
+
+
+def strip_redirects(seg):
+    """Drop redirections (`2>&1`, `>/dev/null`, `<in`) so their targets aren't read as arguments."""
+    out, i = [], 0
+    while i < len(seg):
+        tok = seg[i]
+        if tok and set(tok) <= set("<>&"):
+            if out and out[-1].isdigit():
+                out.pop()  # the fd number in 2>&1
+            i += 2  # the operator and its target
+            continue
+        out.append(tok)
+        i += 1
+    return out
+
+
 def segments(command):
     """Split a shell command into simple commands, respecting quotes."""
     lex = shlex.shlex(command, posix=True, punctuation_chars="();<>|&\n")
@@ -167,7 +204,7 @@ def check_bash(command, cwd):
     if "git" not in command:
         return
     try:
-        segs = list(segments(command))
+        segs = list(segments(strip_substitutions(command)))
     except ValueError:
         return  # unbalanced quotes etc.: can't tell, so allow
     where_now = cwd
@@ -180,6 +217,9 @@ def check_bash(command, cwd):
         for k, tok in enumerate(seg[:-1]):
             if tok in ("<<", "<<-"):
                 heredoc_end = seg[k + 1]
+        seg = strip_redirects(seg)
+        if not seg:
+            continue
         if seg[0] == "cd" and len(seg) > 1:
             where_now = os.path.join(where_now, os.path.expanduser(seg[1]))
             continue
@@ -225,7 +265,9 @@ def check_write(path, cwd):
         return
     mine = owner(os.path.realpath(cwd), roots)
     theirs = owner(path, roots)
-    if mine and theirs and mine != theirs:
+    # Only a session inside a linked worktree is confined to it. A session in the main checkout
+    # may be the one coordinating the others, so it is left alone.
+    if mine and theirs and mine != theirs and mine != roots[0]:
         deny(f"Blocked by lens: {path} belongs to another worktree ({theirs}).\n"
              f"This session works in {mine}. Editing a sibling worktree can corrupt another "
              "agent's in-progress work. Make the change in your own worktree, or read the other "

@@ -87,7 +87,9 @@ def github_prs(repo):
 
     prs = {}
     for pr in gh("pr", "list", "--state", "all", "--limit", "300",
-                 "--json", "number,headRefName,state,isDraft,url"):
+                 "--json", "number,headRefName,state,isDraft,url,isCrossRepository"):
+        if pr.get("isCrossRepository"):
+            continue  # a fork's branch name says nothing about our worktrees
         if pr["headRefName"] not in prs:  # gh lists newest first
             prs[pr["headRefName"]] = {"number": pr["number"], "url": pr["url"],
                                       "state": "DRAFT" if pr["isDraft"] and pr["state"] == "OPEN" else pr["state"],
@@ -201,7 +203,7 @@ def main(argv=None):
     for t in rows:
         t["name"] = names[t["path"]]
         t["is_main_checkout"] = t["path"] == main_path
-        t["pr"] = prs.get(t["branch"]) if t["branch"] else None
+        t["pr"] = prs.get(t["branch"]) if t["branch"] and t["branch"] not in (base_short, "main", "master") else None
         t["flags"] = flags_for(t, base_short, now, a.stale_days)
 
     seen = {}

@@ -97,7 +97,15 @@ guard must never stop your work.
 ## Why
 
 These rules come from a production codebase where several Claude Code agents ship in parallel, more than
-1,200 merged pull requests so far. Each guard exists because the mistake it blocks actually happened.
+1,200 merged pull requests so far. The staging, commit-on-main and sibling-worktree rules each exist because
+that mistake actually happened there.
+
+## Limits
+
+- Needs `git` and `python3` on your PATH. The pull request and CI columns also need the GitHub CLI (`gh`).
+- The guard reads Bash commands, not what they do. A shell write into a sibling worktree
+  (`echo x > ../other/file`), `bash -c "..."` and git aliases are not caught.
+- A session started in the main checkout is not confined, so it can coordinate the worktrees it creates.
 
 ## Development
 
